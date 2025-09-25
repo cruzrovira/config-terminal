@@ -16,9 +16,7 @@ disabled = true
 # configuracion de rama git
 [git_branch]
 symbol = '🌱 '
-truncation_length = 4
-truncation_symbol = ''
-ignore_branches = ['master', 'main']
+
 
 # configuracion commit 
 [git_commit]
@@ -51,43 +49,3 @@ modified = '📝'
 staged = '[++\($count\)](green)'
 renamed = '👅'
 deleted = '🗑'
-
-# no mostar que lenguaje es 
-[dotnet]
-disabled = true
-
-[nodejs]
-disabled = true
-
-[python]
-disabled = true
-
-[ruby]
-disabled = true
-
-[golang]
-disabled = true
-
-[java]
-disabled = true
-
-[rust]
-disabled = true
-
-[elm]
-disabled = true
-
-[php]
-disabled = true
-
-[kotlin]
-disabled = true
-
-[haskell]
-disabled = true
-
-[swift]
-disabled = true
-
-[lua]
-disabled = true
