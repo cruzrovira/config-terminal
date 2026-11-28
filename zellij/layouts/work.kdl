@@ -1,6 +1,6 @@
 layout {
     tab name="nvim" focus=true {
-        pane 
+        pane
     }
 
     tab name="shell" {
@@ -8,39 +8,58 @@ layout {
     }
 
     default_tab_template {
-        
+        // Barra superior: zjstatus con la paleta catppuccin-macchiato (mismo tema que zellij y nvim)
         pane size=1 borderless=true {
             plugin location="file:~/.config/zellij/plugins/zjstatus.wasm" {
-              format_left   "{mode} #[fg=#8BA4B0,bold]{session}{tabs}"
-              format_right  "{command_git_branch} {datetime}"
-              format_space  ""
+                format_left   "{mode} #[fg=#8aadf4,bold]{session} {tabs}"
+                format_right  "{command_git_branch}{datetime}"
+                format_space  ""
 
-              border_enabled  "false"
-              border_char     "─"
-              border_format   "#[fg=#9D8F6F]{char}"
-              border_position "top"
+                border_enabled  "false"
+                border_char     "─"
+                border_format   "#[fg=#494d64]{char}"
+                border_position "top"
 
-              hide_frame_for_single_pane "true"
+                hide_frame_for_single_pane "true"
 
-              mode_normal  "#[bg=#C34043] "
-              mode_tmux    "#[bg=#f1fa8c] "
+                // Un indicador por modo: antes solo existían normal y tmux,
+                // así que en locked, pane, tab... no se veía en qué modo estabas.
+                mode_normal        "#[bg=#8aadf4,fg=#181926,bold] NORMAL "
+                mode_locked        "#[bg=#6e738d,fg=#181926,bold] LOCKED "
+                mode_pane          "#[bg=#a6da95,fg=#181926,bold] PANE "
+                mode_tab           "#[bg=#c6a0f6,fg=#181926,bold] TAB "
+                mode_resize        "#[bg=#f5a97f,fg=#181926,bold] RESIZE "
+                mode_move          "#[bg=#f5bde6,fg=#181926,bold] MOVE "
+                mode_scroll        "#[bg=#eed49f,fg=#181926,bold] SCROLL "
+                mode_enter_search  "#[bg=#eed49f,fg=#181926,bold] BUSCAR "
+                mode_search        "#[bg=#eed49f,fg=#181926,bold] BUSCAR "
+                mode_rename_tab    "#[bg=#8bd5ca,fg=#181926,bold] RENOMBRAR "
+                mode_rename_pane   "#[bg=#8bd5ca,fg=#181926,bold] RENOMBRAR "
+                mode_session       "#[bg=#ed8796,fg=#181926,bold] SESIÓN "
+                mode_prompt        "#[bg=#8bd5ca,fg=#181926,bold] PROMPT "
+                mode_tmux          "#[bg=#f5a97f,fg=#181926,bold] TMUX "
+                mode_default_to_mode "normal"
 
-              tab_normal   "#[fg=#8D908D] {name} "
-              tab_active   "#[fg=#728F66,bold,italic] {name} "
+                tab_normal   "#[fg=#6e738d] {name} "
+                tab_active   "#[fg=#a6da95,bold,italic] {name} "
 
-              command_git_branch_command     "git rev-parse --abbrev-ref HEAD"
-              command_git_branch_format      "#[fg=green] {stdout} "
-              command_git_branch_interval    "10"
-              command_git_branch_rendermode  "static"
+                command_git_branch_command     "git rev-parse --abbrev-ref HEAD"
+                command_git_branch_format      "#[fg=#a6da95]  {stdout} "
+                command_git_branch_interval    "10"
+                command_git_branch_rendermode  "static"
 
+                // zjstatus usa UTC si no se indica la zona horaria
+                datetime          "#[fg=#a5adcb] {format} "
+                datetime_format   "%d/%m %H:%M"
+                datetime_timezone "America/Guatemala"
             }
         }
 
         children
 
-         pane size=2 borderless=true {
+        // Barra inferior: ayuda de atajos de zellij
+        pane size=2 borderless=true {
             plugin location="zellij:status-bar"
-        } 
+        }
     }
 }
-
