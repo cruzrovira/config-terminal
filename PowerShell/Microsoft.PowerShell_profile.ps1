@@ -100,17 +100,44 @@ function du {
     "$size`t$((Resolve-Path -LiteralPath $Path).Path)"
 }
 
-# Lista archivos con detalles, incluyendo ocultos.
-# Equivalente en Linux/Oh My Zsh: `ls -la`
-function ll {
-    param([string]$Path = ".")
-    Import-DeferredModules
-    Get-ChildItem -LiteralPath $Path -Force | Format-Table Mode, LastWriteTime, Length, Name -AutoSize
-}
+# Listados de archivos.
+# Con eza (https://eza.rocks, `winget install eza-community.eza`) se obtienen iconos,
+# colores y estado de git; si no está instalado se usa Get-ChildItem + Terminal-Icons.
+# Nota: con eza, `ls` devuelve texto. Para obtener objetos en scripts o tuberías
+# (p. ej. `gci | % FullName`) usa `Get-ChildItem`, `gci` o `dir`.
+$global:__hasEza = [bool](Get-Command eza -CommandType Application -ErrorAction SilentlyContinue)
+if ($global:__hasEza) {
+    Remove-Item -Path Alias:ls -Force -ErrorAction SilentlyContinue
+    # Llama a eza con las opciones comunes. Si no se indica ninguna ruta se añade ".",
+    # porque eza lee las rutas desde la entrada estándar cuando no es una terminal
+    # (scripts, tareas) y entonces no listaría nada.
+    function global:Invoke-Eza {
+        $ezaArgs = @('--icons=auto', '--group-directories-first') + $args
+        if (-not ($args | Where-Object { $_ -notlike '-*' })) { $ezaArgs += '.' }
+        eza @ezaArgs
+    }
 
-# Lista todos los archivos, incluidos los ocultos.
-# Equivalente en Linux/Oh My Zsh: `la` o `ls -a`
-function la { Import-DeferredModules; Get-ChildItem -Force @args }
+    # Equivalente en Linux/Oh My Zsh: `ls`
+    function ls { Invoke-Eza @args }
+    # Lista con detalles, ocultos y estado git. Equivalente: `ls -la`
+    function ll { Invoke-Eza -la --git --time-style=long-iso @args }
+    # Lista todos los archivos, incluidos los ocultos. Equivalente: `la` / `ls -a`
+    function la { Invoke-Eza -a @args }
+    # Árbol de directorios (ignora .git y node_modules). Equivalente: `tree -L 2`
+    function lt {
+        param([int]$Level = 2, [string]$Path = ".")
+        Invoke-Eza --tree "--level=$Level" -a --ignore-glob ".git|node_modules" $Path
+    }
+} else {
+    # Lista archivos con detalles, incluyendo ocultos. Equivalente: `ls -la`
+    function ll {
+        param([string]$Path = ".")
+        Import-DeferredModules
+        Get-ChildItem -LiteralPath $Path -Force | Format-Table Mode, LastWriteTime, Length, Name -AutoSize
+    }
+    # Lista todos los archivos, incluidos los ocultos. Equivalente: `la` / `ls -a`
+    function la { Import-DeferredModules; Get-ChildItem -Force @args }
+}
 
 # Sube uno o dos niveles en el directorio actual.
 # Equivalente en Linux/Oh My Zsh: `..` y `...`
@@ -208,11 +235,14 @@ if (Get-Command starship -ErrorAction SilentlyContinue) {
 
 # Carga diferida: Terminal-Icons (~380 ms) y syntax-highlighting (~140 ms) son lo más
 # lento del arranque. Se importan cuando la terminal queda libre por primera vez,
-# así el prompt aparece antes. ll/la también los cargan si se usan antes de eso.
+# así el prompt aparece antes. Sin eza, ll/la también los cargan si se usan antes de eso.
 function global:Import-DeferredModules {
     if ($global:__deferredModulesLoaded) { return }
     $global:__deferredModulesLoaded = $true
-    Import-Module -Name Terminal-Icons -Global -ErrorAction SilentlyContinue
+    # Con eza los iconos ya los pone eza; Terminal-Icons solo hace falta sin él.
+    if (-not $global:__hasEza) {
+        Import-Module -Name Terminal-Icons -Global -ErrorAction SilentlyContinue
+    }
     Import-Module -Name syntax-highlighting -Global -ErrorAction SilentlyContinue
     # syntax-highlighting reasigna Tab (y las teclas imprimibles) al importarse;
     # se restaura el menú de autocompletado en Tab.
