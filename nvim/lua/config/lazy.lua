@@ -42,12 +42,17 @@ require("lazy").setup({
     { import = "lazyvim.plugins.extras.lang.markdown" },
     { import = "lazyvim.plugins.extras.lang.astro" },
     { import = "lazyvim.plugins.extras.lang.tailwind" },
-    -- formateado 
+    -- formateado
     { import = "lazyvim.plugins.extras.linting.eslint" },
     { import = "lazyvim.plugins.extras.formatting.prettier" },
-    -- editor 
+    -- completado / snippets (LuaSnip integrado con blink.cmp y carga ./snippets)
+    { import = "lazyvim.plugins.extras.coding.luasnip" },
+    -- debugging (nvim-dap + dap-ui + virtual-text + mason-nvim-dap)
+    { import = "lazyvim.plugins.extras.dap.core" },
+    -- editor
+    { import = "lazyvim.plugins.extras.editor.outline" },
     { import = "lazyvim.plugins.extras.ui.mini-animate" },
-      -- IA
+    -- IA
     { import = "lazyvim.plugins.extras.ai.copilot" },
     { import = "lazyvim.plugins.extras.ai.copilot-chat" },
     -- import/override with your plugins
@@ -62,7 +67,7 @@ require("lazy").setup({
     version = false, -- always use the latest git commit
     -- version = "*", -- try installing the latest stable version for plugins that support semver
   },
-  install = { colorscheme = { "tokyonight", "habamax" } },
+  install = { colorscheme = { "catppuccin", "habamax" } },
   checker = {
     enabled = true, -- check for plugin updates periodically
     notify = false, -- notify on update

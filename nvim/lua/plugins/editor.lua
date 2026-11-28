@@ -1,84 +1,53 @@
 -- This file contains the configuration for various Neovim plugins related to the editor.
 
+-- Convierte HSL (h: 0-360, s/l: 0-100) a "#rrggbb".
+local function hsl_to_hex(h, s, l)
+  s, l = s / 100, l / 100
+  local function f(n)
+    local k = (n + h / 30) % 12
+    local a = s * math.min(l, 1 - l)
+    local c = l - a * math.max(-1, math.min(k - 3, 9 - k, 1))
+    return math.floor(c * 255 + 0.5)
+  end
+  return string.format("#%02x%02x%02x", f(0), f(8), f(4))
+end
+
 return {
   {
     -- Plugin: goto-preview
     -- URL: https://github.com/rmagatti/goto-preview
     -- Description: Provides preview functionality for definitions, declarations, implementations, type definitions, and references.
     "rmagatti/goto-preview",
-    event = "BufEnter", -- Load the plugin when a buffer is entered
-    config = true, -- Enable default configuration
+    event = "LspAttach",
+    opts = {},
     keys = {
-      {
-        "gpd",
-        "<cmd>lua require('goto-preview').goto_preview_definition()<CR>",
-        noremap = true, -- Do not allow remapping
-        desc = "goto preview definition", -- Description for the keybinding
-      },
-      {
-        "gpD",
-        "<cmd>lua require('goto-preview').goto_preview_declaration()<CR>",
-        noremap = true,
-        desc = "goto preview declaration",
-      },
-      {
-        "gpi",
-        "<cmd>lua require('goto-preview').goto_preview_implementation()<CR>",
-        noremap = true,
-        desc = "goto preview implementation",
-      },
-      {
-        "gpy",
-        "<cmd>lua require('goto-preview').goto_preview_type_definition()<CR>",
-        noremap = true,
-        desc = "goto preview type definition",
-      },
-      {
-        "gpr",
-        "<cmd>lua require('goto-preview').goto_preview_references()<CR>",
-        noremap = true,
-        desc = "goto preview references",
-      },
-      {
-        "gP",
-        "<cmd>lua require('goto-preview').close_all_win()<CR>",
-        noremap = true,
-        desc = "close all preview windows",
-      },
+      { "gpd", function() require("goto-preview").goto_preview_definition() end, desc = "goto preview definition" },
+      { "gpD", function() require("goto-preview").goto_preview_declaration() end, desc = "goto preview declaration" },
+      { "gpi", function() require("goto-preview").goto_preview_implementation() end, desc = "goto preview implementation" },
+      { "gpy", function() require("goto-preview").goto_preview_type_definition() end, desc = "goto preview type definition" },
+      { "gpr", function() require("goto-preview").goto_preview_references() end, desc = "goto preview references" },
+      { "gP", function() require("goto-preview").close_all_win() end, desc = "close all preview windows" },
     },
   },
   {
-    -- Plugin: mini.hipatterns
-    -- URL: https://github.com/echasnovski/mini.hipatterns
-    -- Description: Provides highlighter patterns for various text patterns.
-    "echasnovski/mini.hipatterns",
-    event = "BufReadPre", -- Load the plugin before reading a buffer
-    opts = {
-      highlighters = {
-        hsl_color = {
-          pattern = "hsl%(%d+,? %d+,? %d+%)", -- Pattern to match HSL color values
-          group = function(_, match)
-            local utils = require("config.gentleman.utils")
-            local h, s, l = match:match("hsl%((%d+),? (%d+),? (%d+)%)")
-            h, s, l = tonumber(h), tonumber(s), tonumber(l)
-            local hex_color = utils.hslToHex(h, s, l)
-            return MiniHipatterns.compute_hex_color_group(hex_color, "bg")
-          end,
-        },
-      },
-    },
+    -- Plugin: mini.hipatterns (ya incluido por LazyVim; aquí solo se añade el resaltado de colores HSL)
+    -- URL: https://github.com/nvim-mini/mini.hipatterns
+    "nvim-mini/mini.hipatterns",
+    event = "LazyFile",
+    opts = function(_, opts)
+      opts.highlighters = opts.highlighters or {}
+      opts.highlighters.hsl_color = {
+        pattern = "hsl%(%d+,? ?%d+%%?,? ?%d+%%?%)",
+        group = function(_, match)
+          local h, s, l = match:match("hsl%((%d+),? ?(%d+)%%?,? ?(%d+)%%?%)")
+          h, s, l = tonumber(h), tonumber(s), tonumber(l)
+          if not (h and s and l) then
+            return nil
+          end
+          return require("mini.hipatterns").compute_hex_color_group(hsl_to_hex(h, s, l), "bg")
+        end,
+      }
+      return opts
+    end,
   },
-  {
-    -- Plugin: git.nvim
-    -- URL: https://github.com/dinhhuy258/git.nvim
-    -- Description: Provides Git integration for Neovim.
-    "dinhhuy258/git.nvim",
-    event = "BufReadPre", -- Load the plugin before reading a buffer
-    opts = {
-      keymaps = {
-        blame = "<Leader>gb", -- Keybinding to open blame window
-        browse = "<Leader>go", -- Keybinding to open file/folder in git repository
-      },
-    },
-  },
-  }
+}

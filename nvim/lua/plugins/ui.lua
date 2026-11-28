@@ -1,117 +1,97 @@
-
 return {
   -- Plugin: noice.nvim
   -- URL: https://github.com/folke/noice.nvim
-  -- Description: A Neovim plugin for enhancing the command-line UI.
+  -- Se usa `opts` (no `config`) para fusionarse con la configuración de LazyVim
+  -- en lugar de reemplazarla (overrides de LSP/markdown, rutas de mensajes, etc.).
   {
     "folke/noice.nvim",
-    config = function()
-      require("noice").setup({
-        cmdline = {
-          view = "cmdline", -- Use the cmdline view for the command-line
-        },
-        presets = {
-          bottom_search = true, -- Enable bottom search view
-          command_palette = true, -- Enable command palette view
-          lsp_doc_border = true, -- Enable LSP documentation border
-        },
-      })
-    end,
+    opts = {
+      cmdline = {
+        view = "cmdline", -- Línea de comandos clásica abajo
+      },
+      presets = {
+        bottom_search = true, -- Búsqueda abajo
+        command_palette = false, -- Incompatible con cmdline.view = "cmdline"
+        lsp_doc_border = true, -- Borde en la documentación LSP
+      },
+    },
   },
 
   -- Plugin: nvim-docs-view
   -- URL: https://github.com/amrbashir/nvim-docs-view
-  -- Description: A Neovim plugin for viewing documentation.
   {
     "amrbashir/nvim-docs-view",
-    lazy = true, -- Load this plugin lazily
-    cmd = "DocsViewToggle", -- Command to toggle the documentation view
+    cmd = "DocsViewToggle",
     opts = {
-      position = "right", -- Position the documentation view on the right
-      width = 60, -- Set the width of the documentation view
+      position = "right",
+      width = 60,
     },
   },
 
   -- Plugin: lualine.nvim
   -- URL: https://github.com/nvim-lualine/lualine.nvim
-  -- Description: A blazing fast and easy to configure Neovim statusline plugin.
+  -- "kanagawa" no está instalado; se usa el tema del colorscheme activo.
   {
     "nvim-lualine/lualine.nvim",
-    event = "VeryLazy", -- Load this plugin on the 'VeryLazy' event
-    requires = { "nvim-tree/nvim-web-devicons", opt = true }, -- Optional dependency for icons
     opts = {
       options = {
-        theme = "kanagawa", -- Set the theme for lualine
-        icons_enabled = true, -- Enable icons in the statusline
+        theme = "auto", -- toma el tema lualine del colorscheme (catppuccin)
+        icons_enabled = true,
       },
     },
   },
 
   -- Plugin: incline.nvim
   -- URL: https://github.com/b0o/incline.nvim
-  -- Description: A Neovim plugin for showing the current filename in a floating window.
+  -- Description: Nombre del archivo en una ventana flotante (sustituye a bufferline, deshabilitado).
   {
     "b0o/incline.nvim",
-    event = "BufReadPre", -- Load this plugin before reading a buffer
-    priority = 1200, -- Set the priority for loading this plugin
-    config = function()
-      require("incline").setup({
-        window = { margin = { vertical = 0, horizontal = 1 } }, -- Set the window margin
-        hide = {
-          cursorline = true, -- Hide the incline window when the cursorline is active
-        },
-        render = function(props)
-          local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t") -- Get the filename
-          if vim.bo[props.buf].modified then
-            filename = "[+] " .. filename -- Indicate if the file is modified
-          end
-
-          local icon, color = require("nvim-web-devicons").get_icon_color(filename) -- Get the icon and color for the file
-          return { { icon, guifg = color }, { " " }, { filename } } -- Return the rendered content
-        end,
-      })
-    end,
+    event = "LazyFile",
+    opts = {
+      window = { margin = { vertical = 0, horizontal = 1 } },
+      hide = { cursorline = true },
+      render = function(props)
+        local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t")
+        if filename == "" then
+          filename = "[No Name]"
+        end
+        -- LazyVim usa mini.icons (y simula nvim-web-devicons), así que se usa directamente.
+        local icon, hl = require("mini.icons").get("file", filename)
+        if vim.bo[props.buf].modified then
+          filename = "[+] " .. filename
+        end
+        return { { icon, group = hl }, { " " }, { filename } }
+      end,
+    },
   },
 
-  -- Plugin: mini.nvim
-  -- URL: https://github.com/echasnovski/mini.nvim
-  -- Description: A collection of minimal, fast, and modular Lua plugins for Neovim.
+  -- Plugin: mini.animate (lo instala el extra `ui.mini-animate`)
+  -- Antes se cargaba mini.nvim completo solo para esto, lo que duplicaba los módulos
+  -- mini.* que LazyVim ya instala por separado (mini.ai, mini.pairs, mini.icons...).
   {
-    "echasnovski/mini.nvim",
-    version = false, -- Use the latest version
-    config = function()
-      require("mini.animate").setup({
-        resize = {
-          enable = false, -- Disable resize animations
-        },
-        open = {
-          enable = false, -- Disable open animations
-        },
-        close = {
-          enable = false, -- Disable close animations
-        },
-        scroll = {
-          enable = false, -- Disable scroll animations
-        },
-      })
-    end,
+    "nvim-mini/mini.animate",
+    optional = true,
+    opts = {
+      resize = { enable = false },
+      open = { enable = false },
+      close = { enable = false },
+      scroll = { enable = false },
+    },
   },
 
   -- Plugin: zen-mode.nvim
   -- URL: https://github.com/folke/zen-mode.nvim
-  -- Description: A Neovim plugin for distraction-free coding.
   {
     "folke/zen-mode.nvim",
-    cmd = "ZenMode", -- Command to toggle Zen Mode
+    cmd = "ZenMode",
     opts = {
       plugins = {
-        gitsigns = true, -- Enable gitsigns integration
-        tmux = true, -- Enable tmux integration
-        kitty = { enabled = false, font = "+2" }, -- Disable kitty integration and set font size
-        twilight = { enabled = true }, -- Enable twilight integration
+        gitsigns = true,
+        tmux = false, -- Se usa zellij, no tmux
+        kitty = { enabled = false, font = "+2" },
+        twilight = { enabled = true },
       },
     },
-    keys = { { "<leader>z", "<cmd>ZenMode<cr>", desc = "Zen Mode" } }, -- Keybinding to toggle Zen Mode
+    keys = { { "<leader>z", "<cmd>ZenMode<cr>", desc = "Zen Mode" } },
   },
-
 }
